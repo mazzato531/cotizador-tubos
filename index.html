@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TUBOS - Cotizador de Precios</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; }
+
+        .header { background: linear-gradient(135deg, #1a472a 0%, #2d6b4f 100%); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 28px; margin-bottom: 5px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+
+        .login-section { background: white; border-radius: 10px; padding: 40px; max-width: 400px; margin: 50px auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .login-section h2 { text-align: center; margin-bottom: 30px; color: #1a472a; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; transition: border-color 0.3s; }
+        .form-group input:focus { outline: none; border-color: #1a472a; }
+
+        .btn { width: 100%; padding: 12px; background: #1a472a; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.3s; }
+        .btn:hover { background: #2d6b4f; }
+        .btn-secondary { background: #666; margin-top: 10px; }
+        .btn-secondary:hover { background: #555; }
+        .btn-small { padding: 10px 20px; width: auto; }
+        .btn-pdf { background: #1565C0; padding: 12px 25px; width: auto; }
+        .btn-pdf:hover { background: #0d47a1; }
+        .btn-clear { background: #e65100; padding: 12px 25px; width: auto; }
+        .btn-clear:hover { background: #bf360c; }
+        .btn-logout { background: #d32f2f; padding: 12px 25px; width: auto; }
+        .btn-logout:hover { background: #b71c1c; }
+
+        .error-message { color: #d32f2f; text-align: center; margin-top: 15px; font-size: 14px; }
+        .hidden { display: none; }
+
+        .admin-section { background: white; border-radius: 10px; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .admin-section h2 { color: #1a472a; margin-bottom: 20px; border-bottom: 3px solid #1a472a; padding-bottom: 10px; }
+        .admin-controls { background: #f9f9f9; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .differential-group { display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; }
+        .differential-group .form-group { flex: 1; min-width: 200px; }
+        .differential-group input { padding: 10px; }
+
+        .vendor-section { background: white; border-radius: 10px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .vendor-section h2 { color: #1a472a; margin-bottom: 20px; }
+
+        .discounts-section { background: #f0f7f3; padding: 20px; border-radius: 8px; margin-bottom: 25px; border-left: 5px solid #1a472a; }
+        .discounts-section h3 { color: #1a472a; margin-bottom: 15px; font-size: 16px; }
+        .discount-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .discount-item { display: flex; align-items: center; background: white; padding: 15px; border-radius: 6px; border: 2px solid #ddd; transition: all 0.3s; }
+        .discount-item:hover { border-color: #1a472a; background: #f5f9f7; }
+        .discount-item input[type="checkbox"] { width: 20px; height: 20px; margin-right: 12px; cursor: pointer; }
+        .discount-item label { cursor: pointer; margin: 0; font-weight: normal; flex: 1; }
+
+        .table-wrapper { overflow-x: auto; }
+        .products-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        .products-table thead { background: #1a472a; color: white; }
+        .products-table th, .products-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        .products-table tbody tr:hover { background: #f5f9f7; }
+        .products-table th { font-weight: bold; font-size: 14px; }
+        .product-name { font-weight: bold; color: #1a472a; }
+        .price { font-weight: bold; font-size: 15px; color: #2d6b4f; }
+        .line-header { background: #e8f5e9; font-weight: bold; color: #1a472a; }
+        .line-header td { padding: 12px 15px; border: none; border-top: 2px solid #1a472a; border-bottom: 2px solid #1a472a; }
+
+        .qty-input { width: 65px; padding: 6px 8px; border: 2px solid #ddd; border-radius: 6px; font-size: 14px; text-align: center; transition: border-color 0.2s; }
+        .qty-input:focus { outline: none; border-color: #1a472a; }
+        .qty-input.has-qty { border-color: #1a472a; background: #f0f7f3; font-weight: bold; }
+
+        /* PEDIDO PANEL */
+        .order-panel { background: #f0f7f3; border: 2px solid #1a472a; border-radius: 10px; padding: 25px; margin-top: 30px; }
+        .order-panel h3 { color: #1a472a; margin-bottom: 20px; font-size: 18px; border-bottom: 2px solid #1a472a; padding-bottom: 10px; }
+        .order-empty { color: #888; font-style: italic; text-align: center; padding: 20px; }
+        .order-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        .order-table th { background: #1a472a; color: white; padding: 12px 15px; text-align: left; font-size: 13px; }
+        .order-table td { padding: 11px 15px; border-bottom: 1px solid #eee; font-size: 14px; }
+        .order-table tbody tr:last-child td { border-bottom: none; }
+        .order-table .total-row td { background: #e8f5e9; font-weight: bold; font-size: 15px; border-top: 2px solid #1a472a; }
+        .order-table .grand-total td { background: #1a472a; color: white; font-weight: bold; font-size: 16px; }
+
+        /* Info cliente */
+        .client-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .client-info .form-group { margin-bottom: 0; }
+        .client-info input { padding: 10px; font-size: 14px; }
+        .client-info label { font-size: 13px; }
+
+        .actions { text-align: center; margin-top: 25px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .nav-buttons { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .nav-btn { padding: 10px 20px; background: #ddd; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+        .nav-btn.active { background: #1a472a; color: white; }
+        .nav-btn:hover { background: #999; }
+
+        .discount-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .badge { background: #1a472a; color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .badge-none { background: #aaa; color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 22px; }
+            .container { padding: 0 12px; }
+            .vendor-section, .admin-section { padding: 18px; }
+            .products-table th, .products-table td { padding: 10px 8px; font-size: 13px; }
+            .actions .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛠️ TUBOS</h1>
+        <p>Sistema de Cotización de Precios</p>
+    </div>
+
+    <div class="container">
+        <!-- LOGIN -->
+        <div id="loginSection" class="login-section">
+            <h2>Acceso al Sistema</h2>
+            <div class="form-group">
+                <label>Contraseña de Administrador:</label>
+                <input type="password" id="passwordInput" placeholder="Ingresa la contraseña" onkeydown="if(event.key==='Enter')loginAdmin()">
+            </div>
+            <button class="btn" onclick="loginAdmin()">Ingresar como Administrador</button>
+            <button class="btn btn-secondary" onclick="goToVendor()">Ir a Sección Vendedor</button>
+            <div id="loginError" class="error-message hidden"></div>
+        </div>
+
+        <!-- ADMINISTRADOR -->
+        <div id="adminSection" class="admin-section hidden">
+            <h2>⚙️ Panel de Administrador</h2>
+            <div class="admin-controls">
+                <h3 style="color:#1a472a;margin-bottom:15px;">Configurar Factor (Diferencial Cambiario)</h3>
+                <div class="differential-group">
+                    <div class="form-group">
+                    <label>Factor (Multiplicador BCV):</label>
+                    <input type="number" id="differentialInput" value="1.40" step="0.01" min="0.01">
+                    </div>
+                    <button class="btn btn-small" onclick="saveDifferential()">Guardar Factor</button>
+                </div>
+                <div id="diffMessage" style="margin-top:10px;color:green;font-size:14px;"></div>
+            </div>
+            <div style="text-align:center;">
+                <button class="btn btn-logout" onclick="logoutAdmin()">Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <!-- VENDEDOR -->
+        <div id="vendorSection" class="vendor-section hidden">
+            <div class="nav-buttons">
+                <button class="nav-btn active">📋 Cotizador</button>
+                <button class="nav-btn" onclick="logoutVendor()">🚪 Salir</button>
+            </div>
+
+            <h2>💰 Cotizador de Tubos</h2>
+
+            <!-- Descuentos -->
+            <div class="discounts-section">
+                <h3>Selecciona los Descuentos Aplicables:</h3>
+                <div class="discount-options">
+                    <div class="discount-item">
+                    <input type="checkbox" id="discount20" onchange="updatePrices()">
+                    <label for="discount20">10%</label>
+                    </div>
+                    <div class="discount-item">
+                    <input type="checkbox" id="discountCash" onchange="updatePrices()">
+                    <label for="discountCash">15%</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtro de categoría -->
+            <div style="background: #f0f7f3; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #1a472a;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="categoryFilter" style="font-weight: bold; color: #1a472a; margin-bottom: 8px;">🔍 Filtrar por Categoría:</label>
+                    <select id="categoryFilter" onchange="renderProducts()" style="width: 100%; max-width: 300px; padding: 10px; border: 2px solid #1a472a; border-radius: 8px; font-size: 15px; background: white; cursor: pointer; color: #333;">
+                        <option value="TODOS">Todos los tubos</option>
+                        <option value="TUBOS REDONDOS">Tubos Redondos</option>
+                        <option value="TUBOS CUADRADOS">Tubos Cuadrados</option>
+                        <option value="TUBOS RECTANGULARES">Tubos Rectangulares</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tabla de productos -->
+            <div class="table-wrapper">
+            <table class="products-table">
+                <thead>
+                    <tr>
+                    <th>Producto</th>
+                    <th>Descuento Especial $</th>
+                    <th>BCV $</th>
+                    <th style="width:90px;">Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTable"></tbody>
+            </table>
+            </div>
+
+            <!-- Panel del pedido -->
+            <div class="order-panel" id="orderPanel">
+                <h3>🛒 Pedido / Cotización</h3>
+
+                <!-- Info cliente -->
+                <div class="client-info">
+                    <div class="form-group">
+                    <label>Cliente / Empresa:</label>
+                    <input type="text" id="clientName" placeholder="Nombre del cliente">
+                    </div>
+                    <div class="form-group">
+                    <label>RIF / Cédula:</label>
+                    <input type="text" id="clientRif" placeholder="J-0000">
+                    </div>
+                    <div class="form-group">
+                    <label>Teléfono:</label>
+                    <input type="text" id="clientPhone" placeholder="+58 000-0000">
+                    </div>
+                    <div class="form-group">
+                    <label>Vendedor:</label>
+                    <input type="text" id="sellerName" placeholder="Nombre del vendedor">
+                    </div>
+                </div>
+
+                <div id="orderContent">
+                    <p class="order-empty">Agrega cantidades en la tabla para construir el pedido...</p>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-pdf btn-small" onclick="generatePDF()">📄 Descargar PDF</button>
+                <button class="btn btn-clear btn-small" onclick="clearOrder()">🗑️ Limpiar Pedido</button>
+                <button class="btn btn-logout btn-small" onclick="logoutVendor()">Salir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = "admin123";
+
+        // Catálogo de tubos (79 productos) — el precio corresponde a la columna "Descuento Especial"
+        const products = [
+        { id: 1, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 0,85 x 6,00 mts", priceSpecial: 2.63 },
+        { id: 2, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 0,90 x 6,00 mts", priceSpecial: 2.79 },
+        { id: 3, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 1,10 x 6,00 mts", priceSpecial: 3.41 },
+        { id: 4, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 1,40 x 6,00 mts", priceSpecial: 4.16 },
+        { id: 5, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 1,45 x 6,00 mts", priceSpecial: 4.31 },
+        { id: 6, line: "TUBOS REDONDOS", name: "TUBO REDONDO 5/8\" x 1,85 x 6,00 mts", priceSpecial: 5.5 },
+        { id: 7, line: "TUBOS REDONDOS", name: "TUBO REDONDO 3/4\" x 0,85 x 6,00 mts", priceSpecial: 3.16 },
+        { id: 8, line: "TUBOS REDONDOS", name: "TUBO REDONDO 3/4\" x 1,05 x 6,00 mts", priceSpecial: 3.9 },
+        { id: 9, line: "TUBOS REDONDOS", name: "TUBO REDONDO 3/4\" x 1,40 x 6,00 mts", priceSpecial: 5.03 },
+        { id: 10, line: "TUBOS REDONDOS", name: "TUBO REDONDO 7/8\" x 0,80 x 6,00 mts", priceSpecial: 3.47 },
+        { id: 11, line: "TUBOS REDONDOS", name: "TUBO REDONDO 7/8\" x 1,00 x 6,00 mts", priceSpecial: 4.33 },
+        { id: 12, line: "TUBOS REDONDOS", name: "TUBO REDONDO 7/8\" x 1,10 x 6,00 mts", priceSpecial: 4.77 },
+        { id: 13, line: "TUBOS REDONDOS", name: "TUBO REDONDO 7/8\" x 1,40 x 6,00 mts", priceSpecial: 5.89 },
+        { id: 14, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" x 0,80 x 6,00 mts", priceSpecial: 3.99 },
+        { id: 15, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" x 0,90 x 6,00 mts", priceSpecial: 4.46 },
+        { id: 16, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" x 1,00 x 6,00 mts", priceSpecial: 4.95 },
+        { id: 17, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" x 1,10 x 6,00 mts", priceSpecial: 5.45 },
+        { id: 18, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" x 1,40 x 6,00 mts", priceSpecial: 6.76 },
+        { id: 19, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/4 x 0,85 x 6,00 mts", priceSpecial: 5.21 },
+        { id: 20, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/4 x 1,05 x 6,00 mts", priceSpecial: 6.44 },
+        { id: 21, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/4 x 1,40 x 6,00 mts", priceSpecial: 8.5 },
+        { id: 22, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/4 x 1,85 x 6,00 mts", priceSpecial: 11.11 },
+        { id: 23, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/2 x 1,45 x 6,50 mts", priceSpecial: 11.38 },
+        { id: 24, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 1/2 x 1,85 x 6,50 mts", priceSpecial: 14.52 },
+        { id: 25, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 3/4 x 1,40 x 6,00 mts", priceSpecial: 11.88 },
+        { id: 26, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 3/4 x 1,45 x 6,50 mts", priceSpecial: 13.33 },
+        { id: 27, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 3/4 x 1,85 x 6,00 mts", priceSpecial: 15.69 },
+        { id: 28, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 3/4 x 1,85 x 6,50 mts", priceSpecial: 17.0 },
+        { id: 29, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 7/8 x 1,75 x 6,00 mts", priceSpecial: 15.93 },
+        { id: 30, line: "TUBOS REDONDOS", name: "TUBO REDONDO 1\" 7/8 x 1,85 x 6,50 mts", priceSpecial: 18.24 },
+        { id: 31, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 0,90 x 6,50 mts", priceSpecial: 9.07 },
+        { id: 32, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 1,15 x 6,50 mts", priceSpecial: 12.27 },
+        { id: 33, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 1,40 x 6,00 mts", priceSpecial: 13.7 },
+        { id: 34, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 1,75 x 6,00 mts", priceSpecial: 17.01 },
+        { id: 35, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 1,85 x 6,00 mts", priceSpecial: 17.98 },
+        { id: 36, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" x 1,85 x 6,50 mts", priceSpecial: 19.48 },
+        { id: 37, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" 1/4 x 1,85 x 6,50 mts", priceSpecial: 21.84 },
+        { id: 38, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" 1/2 x 1,10 x 6,50 mts", priceSpecial: 14.68 },
+        { id: 39, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" 1/2 x 1,40 x 6,50 mts", priceSpecial: 18.59 },
+        { id: 40, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" 1/2 x 1,75 x 6,00 mts", priceSpecial: 21.46 },
+        { id: 41, line: "TUBOS REDONDOS", name: "TUBO REDONDO 2\" 1/2 x 1,85 x 6,50 mts", priceSpecial: 24.45 },
+        { id: 42, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1/2\" x 1/2\" x 0,80 x 6,00 mts", priceSpecial: 2.44 },
+        { id: 43, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1/2\" x 1/2\" x 0,85 x 6,00 mts", priceSpecial: 2.59 },
+        { id: 44, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1/2\" x 1/2\" x 1,10 x 6,00 mts", priceSpecial: 3.35 },
+        { id: 45, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 3/4\" x 3/4\" x 0,80 x 6,00 mts", priceSpecial: 3.61 },
+        { id: 46, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 3/4\" x 3/4\" x 0,85 x 6,00 mts", priceSpecial: 3.83 },
+        { id: 47, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 3/4\" x 3/4\" x 1,05 x 6,00 mts", priceSpecial: 4.74 },
+        { id: 48, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 3/4\" x 3/4\" x 1,15 x 6,00 mts", priceSpecial: 5.19 },
+        { id: 49, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 0,90 x 6,00 mts", priceSpecial: 5.43 },
+        { id: 50, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 1,05 x 6,00 mts", priceSpecial: 6.34 },
+        { id: 51, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 1,40 x 6,00 mts", priceSpecial: 8.36 },
+        { id: 52, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 1,45 x 6,00 mts", priceSpecial: 8.66 },
+        { id: 53, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 1,75 x 6,00 mts", priceSpecial: 10.45 },
+        { id: 54, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" x 1\" x 1,85 x 6,00 mts", priceSpecial: 11.05 },
+        { id: 55, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" 1/2 x 1\" 1/2 x 0,80 x 6,00 mts", priceSpecial: 7.27 },
+        { id: 56, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" 1/2 x 1\" 1/2 x 0,85 x 6,00 mts", priceSpecial: 7.72 },
+        { id: 57, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 1\" 1/2 x 1\" 1/2 x 1,00 x 6,00 mts", priceSpecial: 9.08 },
+        { id: 58, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 2\" x 2\" x 1,10 x 6,00 mts", priceSpecial: 13.34 },
+        { id: 59, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 2\" x 2\" x 1,15 x 6,00 mts", priceSpecial: 13.95 },
+        { id: 60, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 2\" x 2\" x 1,40 x 6,00 mts", priceSpecial: 16.9 },
+        { id: 61, line: "TUBOS CUADRADOS", name: "TUBO CUADRADO 2\" x 2\" x 1,85 x 6,00 mts", priceSpecial: 22.33 },
+        { id: 62, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 1\" x 1/2\" x 0,80 x 6,00 mts", priceSpecial: 3.63 },
+        { id: 63, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 1\" x 1/2\" x 0,85 x 6,00 mts", priceSpecial: 3.83 },
+        { id: 64, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 1\" 1/2 x 1/2\" x 0,85 x 6,00 mts", priceSpecial: 5.13 },
+        { id: 65, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 1\" 1/2 x 1/2\" x 0,85 x 6,00 mts (2)", priceSpecial: 6.04 },
+        { id: 66, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 1\" 1/2 x 1\" x 1,10 x 6,00 mts", priceSpecial: 8.38 },
+        { id: 67, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" x 1\" x 0,70 x 6,00 mts", priceSpecial: 6.36 },
+        { id: 68, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" x 1\" x 0,80 x 6,00 mts", priceSpecial: 7.27 },
+        { id: 69, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" x 1\" x 0,85 x 6,00 mts", priceSpecial: 7.72 },
+        { id: 70, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" x 1\" x 1,00 x 6,00 mts", priceSpecial: 9.08 },
+        { id: 71, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" x 1\" x 1,40 x 6,00 mts", priceSpecial: 12.63 },
+        { id: 72, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" 1/2 x 1\" x 0,90 x 6,00 mts", priceSpecial: 9.71 },
+        { id: 73, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" 1/2 x 1\" x 1,00 x 6,00 mts", priceSpecial: 10.79 },
+        { id: 74, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" 1/2 x 1\" 1/2 x 1,10 x 6,00 mts", priceSpecial: 13.34 },
+        { id: 75, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 2\" 1/2 x 1\" 1/2 x 1,15 x 6,00 mts", priceSpecial: 13.95 },
+        { id: 76, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 3\" x 1\" x 0,85 x 6,00 mts", priceSpecial: 10.34 },
+        { id: 77, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 3\" x 1\" x 1,05 x 6,00 mts", priceSpecial: 12.77 },
+        { id: 78, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 3\" x 1\" x 1,15 x 6,00 mts", priceSpecial: 13.95 },
+        { id: 79, line: "TUBOS RECTANGULARES", name: "TUBO RECTANGULAR 3\" x 1\" 1/2 x 1,40 x 6,00 mts", priceSpecial: 19.12 },
+        ];
+
+        // Factor (diferencial cambiario) persistente. Por defecto 1.40
+        let currentDifferential = parseFloat(localStorage.getItem('tubos_differential')) || 1.40;
+
+        // Porcentajes de descuento
+        const DISCOUNT_20 = 0.10;   // Más de 20 unidades = 10%
+        const DISCOUNT_CASH = 0.15; // Pago de contado = 15%
+
+        // ── TRUNCADO a 2 decimales (NO redondea) ──
+        function trunc2(value) {
+            return Math.floor(value * 100) / 100;
+        }
+
+        // ── ESTADO DE DESCUENTOS ──
+        function getDiscount20() { return document.getElementById('discount20').checked; }
+        function getDiscountCash() { return document.getElementById('discountCash').checked; }
+
+        // Porcentaje total de descuento (NO acumulativo: se suman los porcentajes)
+        function getTotalDiscountRate() {
+            let rate = 0;
+            if (getDiscount20()) rate += DISCOUNT_20;
+            if (getDiscountCash()) rate += DISCOUNT_CASH;
+            return rate;
+        }
+
+        // ── CÁLCULOS ──
+        // Columna "Descuento Especial" = precio base con descuentos aplicados sobre el precio base
+        function calcSpecial(base) {
+            const rate = getTotalDiscountRate();
+            return trunc2(parseFloat(base) * (1 - rate));
+        }
+
+        // Columna "BCV" = Descuento Especial × Factor
+        function calcBCV(base) {
+            return trunc2(calcSpecial(base) * currentDifferential);
+        }
+
+        // ── AUTENTICACIÓN ──
+        function loginAdmin() {
+            const pw = document.getElementById('passwordInput').value;
+            if (pw === ADMIN_PASSWORD) {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('adminSection').classList.remove('hidden');
+                document.getElementById('loginError').classList.add('hidden');
+                document.getElementById('differentialInput').value = currentDifferential;
+            } else {
+                document.getElementById('loginError').textContent = '❌ Contraseña incorrecta';
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function saveDifferential() {
+            const v = parseFloat(document.getElementById('differentialInput').value);
+            if (v > 0) {
+                currentDifferential = v;
+                localStorage.setItem('tubos_differential', v);
+                document.getElementById('diffMessage').textContent = '✅ Factor guardado correctamente';
+                setTimeout(() => document.getElementById('diffMessage').textContent = '', 3000);
+                if (!document.getElementById('vendorSection').classList.contains('hidden')) {
+                    renderProducts();
+                }
+            } else {
+                document.getElementById('diffMessage').style.color = '#d32f2f';
+                document.getElementById('diffMessage').textContent = '❌ Ingresa un valor mayor a 0';
+                setTimeout(() => {
+                    document.getElementById('diffMessage').textContent = '';
+                    document.getElementById('diffMessage').style.color = 'green';
+                }, 3000);
+            }
+        }
+
+        function logoutAdmin() {
+            document.getElementById('adminSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+        }
+
+        function goToVendor() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('adminSection').classList.add('hidden');
+            document.getElementById('vendorSection').classList.remove('hidden');
+            renderProducts();
+        }
+
+        function logoutVendor() {
+            document.getElementById('vendorSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('passwordInput').value = '';
+            clearDiscounts();
+        }
+
+        // ── RENDER DE PRODUCTOS ──
+        function renderProducts() {
+            const table = document.getElementById('productsTable');
+            const selectedCategory = document.getElementById('categoryFilter').value;
+
+            // Preservar cantidades ingresadas
+            const existingQtys = {};
+            products.forEach(p => { existingQtys[p.id] = getQty(p.id); });
+
+            table.innerHTML = '';
+            let lastLine = '';
+
+            // Filtrar productos según la categoría seleccionada
+            const filteredProducts = selectedCategory === 'TODOS' 
+                ? products 
+                : products.filter(p => p.line === selectedCategory);
+
+            filteredProducts.forEach(product => {
+                if (product.line !== lastLine) {
+                    const lr = document.createElement('tr');
+                    lr.className = 'line-header';
+                    lr.innerHTML = `<td colspan="4">${product.line}</td>`;
+                    table.appendChild(lr);
+                    lastLine = product.line;
+                }
+
+                const special = calcSpecial(product.priceSpecial);
+                const bcv = calcBCV(product.priceSpecial);
+                const qty = existingQtys[product.id] || '';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="product-name">${product.name}</td>
+                    <td class="price">$${special.toFixed(2)}</td>
+                    <td class="price">$${bcv.toFixed(2)}</td>
+                    <td><input type="number" id="qty_${product.id}"
+                               class="qty-input ${qty ? 'has-qty' : ''}" min="0" value="${qty || ''}"
+                               placeholder="0"
+                               oninput="onQtyChange(this,${product.id})"></td>
+                `;
+                table.appendChild(row);
+            });
+
+            renderOrder();
+        }
+
+        // ── CANTIDADES ──
+        function onQtyChange(el, productId) {
+            const v = parseInt(el.value) || 0;
+            el.classList.toggle('has-qty', v > 0);
+            renderOrder();
+        }
+
+        function getQty(productId) {
+            const el = document.getElementById('qty_' + productId);
+            return el ? (parseInt(el.value) || 0) : 0;
+        }
+
+        // ── ITEMS DEL PEDIDO ──
+        function getOrderItems() {
+            const items = [];
+            products.forEach(product => {
+                const qty = getQty(product.id);
+                if (qty > 0) {
+                    const unitSpecial = calcSpecial(product.priceSpecial);
+                    const unitBCV = calcBCV(product.priceSpecial);
+                    items.push({
+                        name: product.name,
+                        qty,
+                        unitSpecial,
+                        unitBCV,
+                        subtotalSpecial: trunc2(unitSpecial * qty),
+                        subtotalBCV: trunc2(unitBCV * qty)
+                    });
+                }
+            });
+            return items;
+        }
+
+        // ── RENDER DEL PEDIDO ──
+        function renderOrder() {
+            const items = getOrderItems();
+            const container = document.getElementById('orderContent');
+
+            if (items.length === 0) {
+                container.innerHTML = '<p class="order-empty">Agrega cantidades en la tabla para construir el pedido...</p>';
+                return;
+            }
+
+            const discounts = getActiveDiscounts();
+            const badgesHtml = discounts.length > 0
+                ? discounts.map(d => `<span class="badge">${d}</span>`).join('')
+                : '<span class="badge-none">Sin descuentos</span>';
+
+            let totalSpecial = 0, totalBCV = 0;
+            let rowsHtml = '';
+
+            items.forEach(item => {
+                totalSpecial += item.subtotalSpecial;
+                totalBCV += item.subtotalBCV;
+                rowsHtml += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td style="text-align:center">${item.qty}</td>
+                        <td style="text-align:right">$${item.unitSpecial.toFixed(2)}</td>
+                        <td style="text-align:right">$${item.unitBCV.toFixed(2)}</td>
+                        <td style="text-align:right">$${item.subtotalSpecial.toFixed(2)}</td>
+                        <td style="text-align:right">$${item.subtotalBCV.toFixed(2)}</td>
+                    </tr>`;
+            });
+
+            totalSpecial = trunc2(totalSpecial);
+            totalBCV = trunc2(totalBCV);
+
+            container.innerHTML = `
+                <div class="discount-badges" style="margin-bottom:15px;">${badgesHtml}</div>
+                <div style="overflow-x:auto;">
+                <table class="order-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th style="text-align:center">Cant.</th>
+                            <th style="text-align:right">P. Unit. Dto. Esp. $</th>
+                            <th style="text-align:right">P. Unit. BCV $</th>
+                            <th style="text-align:right">Subt. Dto. Esp. $</th>
+                            <th style="text-align:right">Subt. BCV $</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                    <tfoot>
+                        <tr class="grand-total">
+                            <td colspan="4"><strong>TOTAL</strong></td>
+                            <td style="text-align:right"><strong>$${totalSpecial.toFixed(2)}</strong></td>
+                            <td style="text-align:right"><strong>$${totalBCV.toFixed(2)}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table></div>`;
+        }
+
+        // ── AUXILIARES ──
+        function formatDate() {
+            const d = new Date();
+            return d.toLocaleDateString('es-VE', { year:'numeric', month:'long', day:'numeric' });
+        }
+
+        function getActiveDiscounts() {
+            const d = [];
+            if (getDiscount20())   d.push('10%');
+            if (getDiscountCash()) d.push('15%');
+            return d;
+        }
+
+        function clearDiscounts() {
+            ['discount20','discountCash'].forEach(id => document.getElementById(id).checked = false);
+        }
+
+        function clearOrder() {
+            products.forEach(p => {
+                const el = document.getElementById('qty_' + p.id);
+                if (el) { el.value = ''; el.classList.remove('has-qty'); }
+            });
+            ['clientName','clientRif','clientPhone','sellerName'].forEach(id => document.getElementById(id).value = '');
+            renderOrder();
+        }
+
+        function updatePrices() { renderProducts(); }
+
+        // ── GENERACIÓN DE PDF ──
+        function generatePDF() {
+            const items = getOrderItems();
+            if (items.length === 0) {
+                alert('Agrega al menos un producto con cantidad antes de generar el PDF.');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const pageW = doc.internal.pageSize.getWidth();
+            const margin = 15;
+
+            // ── TÍTULO ──
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.setTextColor(26, 71, 42);
+            doc.text('COTIZACIÓN DE TUBOS', pageW / 2, 18, { align: 'center' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10);
+            doc.setTextColor(80, 80, 80);
+            doc.text('TUBOS', pageW / 2, 25, { align: 'center' });
+
+            // ── METADATOS ──
+            const cotNum = 'COT-' + Date.now().toString().slice(-6);
+            const fecha = formatDate();
+            doc.setFontSize(9);
+            doc.text('N°: ' + cotNum, pageW - margin, 13, { align: 'right' });
+            doc.text('Fecha: ' + fecha, pageW - margin, 19, { align: 'right' });
+            doc.text('Factor BCV: ' + currentDifferential, margin, 13);
+
+            // ── LÍNEA SEPARADORA ──
+            doc.setDrawColor(26, 71, 42);
+            doc.setLineWidth(0.8);
+            doc.line(margin, 32, pageW - margin, 32);
+
+            // ── DATOS DEL CLIENTE ──
+            let y = 40;
+            const cn = document.getElementById('clientName').value || '—';
+            const cr = document.getElementById('clientRif').value || '—';
+            const cp = document.getElementById('clientPhone').value || '—';
+            const sn = document.getElementById('sellerName').value || '—';
+
+            doc.setFillColor(240, 247, 243);
+            doc.roundedRect(margin, y - 4, pageW - margin * 2, 22, 3, 3, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(26, 71, 42);
+            doc.text('DATOS DEL CLIENTE', margin + 3, y + 1);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(50, 50, 50);
+            y += 6;
+            doc.text('Cliente: ' + cn, margin + 3, y);
+            doc.text('RIF/CI: ' + cr, pageW / 2, y);
+            y += 5;
+            doc.text('Teléfono: ' + cp, margin + 3, y);
+            doc.text('Vendedor: ' + sn, pageW / 2, y);
+
+            // ── DESCUENTOS APLICADOS ──
+            y += 10;
+            const discounts = getActiveDiscounts();
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(26, 71, 42);
+            doc.text('Descuentos aplicados:', margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(50, 50, 50);
+            doc.text(discounts.length ? discounts.join(' | ') : 'Sin descuentos', margin + 42, y);
+
+            // ── TABLA DE PRODUCTOS ──
+            y += 6;
+            const totalSpecial = trunc2(items.reduce((s, i) => s + i.subtotalSpecial, 0));
+            const totalBCV = trunc2(items.reduce((s, i) => s + i.subtotalBCV, 0));
+
+            doc.autoTable({
+                startY: y,
+                head: [['Producto', 'Cant.', 'P.U. Dto.Esp $', 'P.U. BCV $', 'Subt. Dto.Esp $', 'Subt. BCV $']],
+                body: items.map(i => [
+                    i.name,
+                    i.qty,
+                    '$' + i.unitSpecial.toFixed(2),
+                    '$' + i.unitBCV.toFixed(2),
+                    '$' + i.subtotalSpecial.toFixed(2),
+                    '$' + i.subtotalBCV.toFixed(2)
+                ]),
+                foot: [[
+                    { content: 'TOTAL', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+                    '$' + totalSpecial.toFixed(2),
+                    '$' + totalBCV.toFixed(2)
+                ]],
+                styles: { fontSize: 8, cellPadding: 2.5 },
+                headStyles: { fillColor: [26, 71, 42], textColor: 255, fontStyle: 'bold' },
+                footStyles: { fillColor: [26, 71, 42], textColor: 255, fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [245, 249, 247] },
+                columnStyles: {
+                    0: { cellWidth: 'auto' },
+                    1: { halign: 'center', cellWidth: 12 },
+                    2: { halign: 'right', cellWidth: 24 },
+                    3: { halign: 'right', cellWidth: 22 },
+                    4: { halign: 'right', cellWidth: 26 },
+                    5: { halign: 'right', cellWidth: 22 }
+                },
+                margin: { left: margin, right: margin }
+            });
+
+            // ── PIE DE PÁGINA ──
+            const finalY = doc.lastAutoTable.finalY + 8;
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(8);
+            doc.setTextColor(120, 120, 120);
+            doc.text('Columna BCV = Descuento Especial x Factor (' + currentDifferential + ').', margin, finalY);
+            doc.text('Esta cotización tiene validez de 3 días hábiles.', margin, finalY + 5);
+            doc.text('TUBOS', pageW / 2, finalY + 12, { align: 'center' });
+
+            doc.setLineWidth(0.3);
+            doc.setDrawColor(26, 71, 42);
+            doc.line(margin, finalY + 15, pageW - margin, finalY + 15);
+
+            // ── DESCARGA ──
+            const fileName = 'TUBOS_Cotizacion_' + cotNum + '.pdf';
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            if (isIOS) {
+                window.open(doc.output('datauristring'), '_blank');
+            } else if (isMobile) {
+                const blob = doc.output('blob');
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url; link.download = fileName;
+                document.body.appendChild(link); link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 3000);
+            } else {
+                const pdfData = doc.output('datauristring');
+                const link = document.createElement('a');
+                link.href = pdfData; link.download = fileName;
+                document.body.appendChild(link); link.click();
+                document.body.removeChild(link);
+            }
+        }
+    </script>
+</body>
+</html>
